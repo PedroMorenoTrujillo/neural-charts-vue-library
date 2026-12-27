@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PedroMorenoTrujillo/neural-charts-vue.git"
+    "url": "git+https://github.com/PedroMorenoTrujillo/neural-charts-vue-library.git"
   },
   "type": "module",
   "files": [

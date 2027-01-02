@@ -1,6 +1,6 @@
 # Neural Charts Vue
 
-[English](#quick-start) · [Español](#español)
+[English](#quick-start) · [Español](#español) · [Public source / Código fuente público](https://github.com/PedroMorenoTrujillo/neural-charts-vue-library)
 
 Charts for Vue 3.5 with the Neural Charts Web renderer. Install the adapter in your Vue application. The Web renderer is a peer dependency. It installs Charts Core.
 

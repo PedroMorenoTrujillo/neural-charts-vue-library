@@ -1,0 +1,68 @@
+name: Charts Vue CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: charts-vue-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Vue adapter checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --strict-peer-deps --ignore-scripts --no-audit --no-fund
+      - name: Build adapter
+        run: npm run build
+      - name: Verify package export and SSR
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { Chart } from '@neural-charts/vue';
+          import { createSSRApp, h } from 'vue';
+          import { renderToString } from 'vue/server-renderer';
+
+          const data = {
+            type: 'line',
+            axes: { x: { type: 'linear' }, y: { type: 'linear' } },
+            series: [{ id: 'visits', data: [{ id: 'mon', x: 1, y: 12 }] }],
+          };
+          const app = createSSRApp({
+            render: () => h(Chart, { data, options: { title: 'Weekly visits' } }),
+          });
+          const warnings = [];
+          app.config.warnHandler = warning => warnings.push(warning);
+          assert.equal(await renderToString(app), '<div></div>');
+          assert.deepEqual(warnings, []);
+          JS
+      - name: Verify distributable files without publishing
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync } from 'node:fs';
+
+          const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+          const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { encoding: 'utf8' }));
+          assert.equal(pack.name, pkg.name);
+          assert.equal(pack.version, pkg.version);
+          for (const entry of Object.values(pkg.exports['.'])) {
+            assert.ok(pack.files.some(file => file.path === entry.replace(/^\.\//, '')), `Missing export: ${entry}`);
+          }
+          JS
